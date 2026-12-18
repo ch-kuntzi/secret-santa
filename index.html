@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Secret Santa</title>
+<meta name="claude:search" content="A festive Secret Santa name draw page. The organizer draws names and gets a private code for each person to send by text; each person enters their code to unwrap a gift tag showing who they shop for, then writes a wishlist to share. Evergreen and candy-red holiday look with falling snow, like a gift exchange or white elephant drawing hat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0f3d2e,#08241b);--ink:#fdf8ef;--card:light-dark(#fffdf8,#14382b);--cink:light-dark(#1d2a24,#f4efe4);--red:#d7263d;--gold:#f2c14e;--mute:light-dark(#5d6b64,#b9c6bf);--line:light-dark(#e6dccb,#2b5444)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:"Berkshire Swash",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border:0;border-radius:12px;padding:0 20px;font-weight:800;cursor:pointer;background:var(--red);color:#fff}
+button.alt{background:transparent;color:var(--cink);border:2px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:light-dark(#fff,#0f2e23);color:var(--cink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#snow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,105vh)}}
+main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:32px 16px 60px}
+header{text-align:center;margin-bottom:22px}
+header h1{font-size:clamp(40px,9vw,56px);color:var(--gold)}
+header p{margin:8px 0 0;font-size:18px}
+.pill{display:inline-block;margin-top:12px;background:var(--red);color:#fff;font-weight:800;border-radius:99px;padding:4px 16px}
+.card{background:var(--card);color:var(--cink);border-radius:22px;padding:24px;box-shadow:0 12px 40px #0006;margin-bottom:18px}
+.card h2{font-size:30px;color:var(--red);margin-bottom:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row input{flex:1 1 200px}
+.muted{color:var(--mute);font-size:15px}
+.err{color:var(--red);font-weight:700;min-height:1.4em;margin:6px 0 0}
+#codeIn{text-transform:uppercase;letter-spacing:.12em;font-weight:800;text-align:center;font-size:22px}
+</style>
+<div id="snow" aria-hidden="true"></div>
+<main>
+<header>
+  <svg width="150" height="130" viewBox="0 0 150 130" aria-hidden="true" id="gift">
+    <g id="lid" style="transform-origin:75px 52px;transition:transform .8s cubic-bezier(.3,1.6,.5,1)">
+      <path d="M75 34c-12-22-36-18-30-6 5 9 24 8 30 6zm0 0c12-22 36-18 30-6-5 9-24 8-30 6z" fill="#f2c14e"/>
+      <rect x="20" y="34" width="110" height="20" rx="4" fill="#e23a4f"/>
+      <rect x="67" y="34" width="16" height="20" fill="#f2c14e"/>
+    </g>
+    <rect x="28" y="54" width="94" height="68" rx="4" fill="#d7263d"/>
+    <rect x="67" y="54" width="16" height="68" fill="#f2c14e"/>
+  </svg>
+  <h1>Family Secret Santa</h1>
+  <p>Shhh. Nobody knows who has who.</p>
+  <span class="pill">$30 limit per gift</span>
+</header>
+
+<section id="v-reveal">
+  <div class="card" id="enter">
+    <h2>Unwrap your name</h2>
+    <p>Type the secret code that was texted to you.</p>
+    <form class="row" id="codeForm">
+      <input id="codeIn" autocomplete="off" maxlength="7" placeholder="ABC-123" aria-label="Your secret code">
+      <button type="submit">Unwrap</button>
+    </form>
+    <p class="err" id="codeErr" role="alert"></p>
+  </div>
+
+  <style>
+  #tag{text-align:center;border:3px dashed var(--gold)}
+  #tag .who{font-family:"Berkshire Swash",Georgia,serif;font-size:clamp(46px,12vw,68px);color:var(--red);line-height:1;margin:6px 0 10px}
+  #tag .hi{font-size:20px;font-weight:800}
+  .pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes pop{from{transform:scale(.6);opacity:0}}
+  .copied{color:#1b8a5a;font-weight:800;margin-left:6px}
+  </style>
+  <div id="result" hidden>
+    <div class="card pop" id="tag">
+      <div class="hi" id="hi"></div>
+      <div>You're the Secret Santa for</div>
+      <div class="who" id="who"></div>
+      <div>Keep it under <b>$30</b>. Keep it secret.</div>
+      <p class="muted" id="whenLine"></p>
+      <p class="muted">Look in the family group text for <b id="who2"></b>'s wishlist.</p>
+    </div>
+    <div class="card">
+      <h2>Your wishlist</h2>
+      <p>What would you like? Add a few ideas under $30 so your Santa has options. Sizes, colors and links help.</p>
+      <textarea id="wish" rows="5" placeholder="Cozy socks (size L)&#10;Dark chocolate&#10;Paperback by my favorite author"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button id="copyWish" type="button">Copy for the family chat</button><span id="wishOk" class="copied" aria-live="polite"></span>
+      </div>
+      <p class="muted">Then paste it in the family group text. Your Santa will see it there and nobody learns who drew you.</p>
+      <pre id="wishPreview" hidden style="white-space:pre-wrap;background:light-dark(#f6f0e4,#0f2e23);padding:12px;border-radius:12px;font:15px Nunito,sans-serif"></pre>
+    </div>
+    <p style="text-align:center"><button class="alt" id="another" type="button" style="color:var(--ink);border-color:#ffffff55">Enter a different code</button></p>
+  </div>
+</section>
+
+<style>
+#hq table{width:100%;border-collapse:collapse;font-size:16px}
+#hq td,#hq th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+#hq th{font-size:14px;color:var(--mute);font-weight:600}
+.code{font-weight:800;letter-spacing:.1em;white-space:nowrap}
+.small{min-height:40px;padding:0 12px;font-size:14px}
+#pairs li{margin:2px 0}
+footer{text-align:center;margin-top:24px;font-size:14px}
+footer a{color:var(--gold)}
+</style>
+<section id="v-hq" hidden>
+  <div class="card" id="hq">
+    <h2>Santa HQ</h2>
+    <p>For the organizer. Draw once, then text each person their own code. Codes don't reveal who drew who, so you can send them without spoiling anything.</p>
+    <p class="muted" id="namesLine"></p>
+    <label for="link"><b>Link to this page</b> (paste the share link so it goes in each text)</label>
+    <input id="link" placeholder="https://claude.ai/..." style="margin:6px 0 12px">
+    <label for="when"><b>Gift exchange</b> (optional)</label>
+    <input id="when" placeholder="Christmas Eve at Grandma's" style="margin:6px 0 16px">
+    <div class="row"><button id="draw" type="button">Draw names</button><span class="muted" id="drawNote"></span></div>
+    <div id="out" hidden style="margin-top:16px">
+      <table><thead><tr><th>Person</th><th>Code</th><th>Text message</th></tr></thead><tbody id="rows"></tbody></table>
+      <p class="muted">Each Copy button copies a ready-to-send text. Drawing again makes all new codes, so only send codes from one draw.</p>
+      <details><summary>Show who drew who (spoilers)</summary><ul id="pairs"></ul></details>
+    </div>
+  </div>
+</section>
+
+<footer><a href="#santa-hq" id="navLink">Organizer: Santa HQ</a></footer>
+</main>
+
+<script>
+{
+const NAMES=["Matt","Pat","Danielle","Lindsay","Molly","Haley","Adrien","Sherri","Aiden","Caden"];
+const N=NAMES.length, AL="ABCDEFGHJKMNPQRSTUVWXYZ23456789", L=BigInt(AL.length), M=L**6n, A=7368787n, B=123456789n, CHK=13, CHV=5;
+const $=id=>document.getElementById(id);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// snow
+const sn=$('snow');sn.innerHTML=Array.from({length:40},()=>`<i style="left:${Math.random()*100}%;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*14}s;opacity:${.3+Math.random()*.6};transform:scale(${.5+Math.random()})"></i>`).join('');
+
+// code math
+function inv(a,m){let[o,r]=[a,m],[s,t]=[1n,0n];while(r){const q=o/r;[o,r]=[r,o-q*r];[s,t]=[t,s-q*t]}return((s%m)+m)%m}
+const AI=inv(A,M);
+function encode(g,r){const max=Number(M)/(N*N)/CHK-1;const k=BigInt(Math.floor(Math.random()*max));const salt=k*BigInt(CHK)+BigInt(CHV);let v=(salt*BigInt(N*N)+BigInt(g*N+r))*A%M;v=(v+B)%M;let s='';for(let i=0;i<6;i++){s=AL[Number(v%L)]+s;v/=L}return s.slice(0,3)+'-'+s.slice(3)}
+function decode(code){const c=code.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');if(c.length!==6)return null;let v=0n;for(const ch of c){const i=AL.indexOf(ch);if(i<0)return null;v=v*L+BigInt(i)}v=((v-B)%M+M)%M*AI%M;const pair=Number(v%BigInt(N*N)),salt=v/BigInt(N*N);if(Number(salt%BigInt(CHK))!==CHV)return null;const g=Math.floor(pair/N),r=pair%N;return g===r?null:{g,r}}
+
+// reveal
+function show(res){$('enter').hidden=true;$('result').hidden=false;$('hi').textContent='Hi '+NAMES[res.g]+'!';$('who').textContent=NAMES[res.r];$('who2').textContent=NAMES[res.r];$('lid').style.transform='translate(26px,-34px) rotate(24deg)';const w=store.get('ss-when');$('whenLine').textContent=w?'Gift exchange: '+w:'';const saved=store.get('ss-wish-'+res.g);if(saved&&!$('wish').value)$('wish').value=saved;current=res}
+let current=null;
+$('codeForm').addEventListener('submit',e=>{e.preventDefault();const res=decode($('codeIn').value);if(!res){$('codeErr').textContent="That code doesn't look right. Check the text and try again.";return}$('codeErr').textContent='';store.set('ss-code',$('codeIn').value);show(res)});
+$('another').addEventListener('click',()=>{$('result').hidden=true;$('enter').hidden=false;$('codeIn').value='';$('lid').style.transform='';current=null;store.set('ss-code',null)});
+function wishText(){return `${NAMES[current.g]}'s Secret Santa wishlist ($30 max):\n${$('wish').value.trim()||'(Surprise me!)'}`}
+$('wish').addEventListener('input',()=>{if(current)store.set('ss-wish-'+current.g,$('wish').value)});
+async function copy(text,okEl,label){try{await navigator.clipboard.writeText(text);okEl.textContent=label||'Copied!'}catch(e){okEl.textContent='Select and copy the text below'}setTimeout(()=>okEl.textContent='',2500)}
+$('copyWish').addEventListener('click',()=>{const t=wishText();$('wishPreview').textContent=t;$('wishPreview').hidden=false;copy(t,$('wishOk'))});
+
+// HQ
+$('namesLine').textContent='In the pool ('+N+'): '+NAMES.join(', ');
+const here=/^https?:$/.test(location.protocol)&&!/claude|usercontent/.test(location.hostname)?location.origin+location.pathname:'';
+$('link').value=store.get('ss-link')||here;$('when').value=store.get('ss-when')||'';
+$('link').addEventListener('input',()=>{store.set('ss-link',$('link').value.trim());renderHQ()});
+$('when').addEventListener('input',()=>{store.set('ss-when',$('when').value.trim());renderHQ()});
+function derange(){let p;do{p=[...Array(N).keys()].sort(()=>Math.random()-.5);for(let i=N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}}while(p.some((r,g)=>r===g));return p}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function msg(g,code){const link=$('link').value.trim(),when=$('when').value.trim();return `Ho ho ho, ${NAMES[g]}! You're in the family Secret Santa. Your secret code is ${code}. Open ${link||'[link]'} and enter it to see who you're shopping for. $30 limit${when?', gifts at '+when:''}. Then post your own wishlist in the family chat!`}
+function renderHQ(){const d=store.get('ss-draw');if(!d){$('out').hidden=true;return}$('out').hidden=false;$('drawNote').textContent='Drawn '+d.at;$('draw').textContent='Draw again';
+$('rows').innerHTML=d.codes.map((c,g)=>`<tr><td><b>${esc(NAMES[g])}</b></td><td class="code">${c}</td><td><button class="small" data-g="${g}" type="button">Copy text</button> <span class="copied" id="ok${g}"></span></td></tr>`).join('');
+$('pairs').innerHTML=d.perm.map((r,g)=>`<li>${esc(NAMES[g])} → ${esc(NAMES[r])}</li>`).join('')}
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=+b.dataset.g,d=store.get('ss-draw');copy(msg(g,d.codes[g]),$('ok'+g))});
+let armed=false;
+$('draw').addEventListener('click',()=>{if(store.get('ss-draw')&&!armed){armed=true;$('drawNote').textContent='Tap again to replace the old codes.';return}armed=false;const perm=derange();store.set('ss-draw',{perm,codes:perm.map((r,g)=>encode(g,r)),at:new Date().toLocaleString()});renderHQ()});
+
+// routing
+function route(){const hq=location.hash==='#santa-hq';$('v-hq').hidden=!hq;$('v-reveal').hidden=hq;$('navLink').textContent=hq?'Back to unwrap your name':'Organizer: Santa HQ';$('navLink').href=hq?'#':'#santa-hq';if(hq)renderHQ()}
+addEventListener('hashchange',route);route();
+const sc=store.get('ss-code');if(sc){const r=decode(sc);if(r){$('codeIn').value=sc;show(r)}}
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
