@@ -39,6 +39,12 @@ header h1{font-size:clamp(42px,9vw,64px);color:var(--gold);text-shadow:0 3px 0 #
 .pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .pill{background:var(--red);color:#fff;font-weight:900;border-radius:99px;padding:5px 16px;font-size:15px}
 .pill.w{background:#fff;color:var(--red)}
+#countdown{margin-top:16px}
+.cdl{font-weight:800;color:#e6f2ea;font-size:15px;margin-bottom:6px}
+.cdrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cdrow div{background:#ffffff14;border:2px solid #ffffff30;border-radius:14px;min-width:72px;padding:6px 8px}
+.cdrow b{display:block;font-family:"Berkshire Swash",Georgia,serif;font-weight:400;font-size:34px;line-height:1.05;color:var(--gold)}
+.cdrow span{font-size:13px;color:#d8e6dd;font-weight:700}
 </style>
 <div id="snow" aria-hidden="true"></div>
 <svg id="lights" viewBox="0 0 1000 56" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -46,6 +52,7 @@ header h1{font-size:clamp(42px,9vw,64px);color:var(--gold);text-shadow:0 3px 0 #
 <header>
   <h1>Family Secret Santa</h1>
   <div class="pills"><span class="pill">$30 limit</span><span class="pill w">No gift cards, please</span></div>
+  <div id="countdown" aria-live="off"><div class="cdl">Gifts open at Oma's on Christmas Day</div><div class="cdrow" id="cdrow"></div></div>
 </header>
 
 <style>
@@ -142,6 +149,11 @@ header h1{font-size:clamp(42px,9vw,64px);color:var(--gold);text-shadow:0 3px 0 #
   .bounce{animation:bnc .9s ease forwards}
   @keyframes bnc{30%{transform:translate(0,-60px) rotate(-20deg)}100%{transform:translate(120px,40px) rotate(40deg);opacity:0}}
   .nudge{background:#fff3cd;border:2px solid var(--gold);border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:700}
+  #nudgeTop{max-width:640px;margin:0 auto 18px;background:var(--red);color:#fff;border-radius:18px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;text-align:center;box-shadow:0 10px 30px #0006;animation:pulse 2.2s ease-in-out infinite}
+  #nudgeTop b{font-size:19px;width:100%}
+  @keyframes pulse{50%{transform:scale(1.025)}}
+  #fillCard.glow{box-shadow:0 0 0 5px var(--gold),0 14px 40px #0007}
+  .prog{font-weight:800;font-size:15px;color:var(--green);margin-top:8px}
   .tumble{animation:tum .6s cubic-bezier(.3,1.5,.5,1) both}
   @keyframes tum{from{transform:translate(-40px,-80px) rotate(-30deg);opacity:0}}
   </style>
@@ -153,8 +165,13 @@ header h1{font-size:clamp(42px,9vw,64px);color:var(--gold);text-shadow:0 3px 0 #
       <div>Keep it under <b>$30</b>, and keep it secret.</div>
       <p class="muted" id="whenLine" style="margin:6px 0 0"></p>
     </div>
+    <div id="nudgeTop" hidden>
+      <b>Your Secret Santa is waiting on you!</b>
+      <span>Your stocking is empty, so they don't know what to get you. Add at least 3 ideas.</span>
+      <button class="gold" id="goFill" type="button">Fill my stocking</button>
+    </div>
     <div class="duo">
-      <div class="card">
+      <div class="card" id="fillCard">
         <h2>Fill your stocking</h2>
         <p style="margin-top:0">Type something you'd love and watch it drop in. Real things please, no gift cards.</p>
         <div id="myBig"></div>
@@ -164,6 +181,7 @@ header h1{font-size:clamp(42px,9vw,64px);color:var(--gold);text-shadow:0 3px 0 #
         </form>
         <div id="nudge"></div>
         <ul class="list" id="myList"></ul>
+        <div class="prog" id="prog"></div>
         <div class="saved" id="saved" aria-live="polite"></div>
         <p class="muted" style="margin-bottom:0">Stuck? Tap <b>Jingle the elf</b> in the corner for ideas.</p>
       </div>
@@ -234,12 +252,13 @@ footer a{color:var(--gold)}
 <section id="v-hq" hidden>
   <div class="card" id="hq">
     <h2>Santa's Workshop</h2>
-    <p style="margin-top:0">For the organizer. Shake the sack to draw names, then text each person their code. Codes don't give away who drew who.</p>
-    <svg id="sack" viewBox="0 0 170 150" aria-hidden="true">
+    <p style="margin-top:0">For the organizer. Names are drawn and codes are out. Here's who has opened their code and filled their stocking.</p>
+    <svg id="sack" hidden viewBox="0 0 170 150" aria-hidden="true">
       <defs><g id="slip0"><rect x="-14" y="-6" width="28" height="12" rx="2" fill="#fff" stroke="#e6d9c3"/></g></defs>
       <g id="slips"></g>
       <g id="bag" style="transform-origin:85px 140px"><path d="M40 60 Q30 140 85 142 Q140 140 130 60 Q110 72 85 70 Q60 72 40 60Z" fill="#b3261e"/><path d="M48 58 Q85 74 122 58 L118 50 Q85 62 52 50Z" fill="#f2c14e"/><path d="M60 100 l6 -8 6 8 -6 8z M100 112 l5 -7 5 7 -5 7z" fill="#f2c14e" opacity=".8"/></g>
     </svg>
+    <div id="drawUI" hidden>
     <div class="row" style="justify-content:center"><button id="draw" type="button">Shake the sack and draw names</button></div>
     <p class="muted" id="drawNote" style="text-align:center"></p>
     <div id="out" hidden>
@@ -247,8 +266,10 @@ footer a{color:var(--gold)}
       <p class="muted">Each Copy button copies a ready-to-send text. Drawing again makes all new codes, so only send codes from one draw.</p>
       <details><summary>Show who drew who (spoilers)</summary><ul id="pairs"></ul></details>
     </div>
-    <h3 style="font-size:24px;color:var(--red);margin-top:20px">Stockings with wishes</h3>
-    <div class="hung" id="hung"></div>
+    </div>
+    <h3 style="font-size:24px;color:var(--red);margin-top:12px">Stocking check</h3>
+    <p class="muted" id="hungSum" style="margin:4px 0 0"></p>
+    <table class="stack"><thead><tr><th>Person</th><th>Opened code</th><th>Stocking</th><th>Reminder</th></tr></thead><tbody id="hung"></tbody></table>
     <p class="muted" id="elfState"></p>
     <label for="link" style="display:block;margin-top:16px"><b>Link in the texts</b></label>
     <input id="link" style="margin:6px 0 12px">
@@ -307,7 +328,8 @@ function decode(code){const c=code.toUpperCase().replace(/[^A-Z0-9]/g,'').replac
 
 // ---------- reveal ----------
 let current=null,code='',mine=[],theirs=[],elfLive=false;
-function renderMine(){$('myBig').innerHTML=`<div class="big" id="myStock">${stockingSVG(current.g,mine.length,1)}</div>`;$('myList').innerHTML='';mine.forEach((t,k)=>{const li=document.createElement('li');const s=document.createElement('span');s.textContent=t;const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label','Remove '+t);b.onclick=()=>{mine.splice(k,1);renderMine();save()};li.append(s,b);$('myList').append(li)})}
+function nudgeState(){const k=mine.length;$('nudgeTop').hidden=k>0;$('fillCard').classList.toggle('glow',k<3);$('prog').textContent=k===0?'':k<3?`${k} of 3 ideas so far. Keep going!`:`${k} ideas in your stocking. Your Santa will love this.`}
+function renderMine(){$('myBig').innerHTML=`<div class="big" id="myStock">${stockingSVG(current.g,mine.length,1)}</div>`;$('myList').innerHTML='';mine.forEach((t,k)=>{const li=document.createElement('li');const s=document.createElement('span');s.textContent=t;const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label','Remove '+t);b.onclick=()=>{mine.splice(k,1);renderMine();save()};li.append(s,b);$('myList').append(li)});nudgeState()}
 function renderTheirs(list){$('theirBig').innerHTML=`<div class="big" id="theirStock">${stockingSVG(current.r,theirs.length,1)}</div>`;$('theirList').innerHTML='';(list||[]).forEach((t,k)=>{const li=document.createElement('li');li.className='tumble';li.style.animationDelay=(k*.18)+'s';const s=document.createElement('span');s.textContent=t;li.append(s);$('theirList').append(li)});$('theirNote').textContent=theirs.length?(list?'':'There are '+theirs.length+' wishes inside.'):NAMES[current.r]+" hasn't filled their stocking yet. Check back soon!"}
 let saveT;function save(){store.set('ss-mine-'+current.g,mine);$('saved').textContent='Saving…';clearTimeout(saveT);saveT=setTimeout(async()=>{try{await api('save',{code,items:mine});$('saved').textContent='Saved to your stocking';filled[NAMES[current.g]]=mine.length;drawMantel()}catch(e){$('saved').textContent="Couldn't reach the North Pole. It's saved on this phone, try again later."}},500)}
 function wig(el){if(!el||calm)return;el.classList.remove('wiggle');void el.offsetWidth;el.classList.add('wiggle')}
@@ -323,6 +345,7 @@ function addWish(text,fromEl){
   if(!calm&&fromEl&&target){const r=fromEl.getBoundingClientRect(),t=target.getBoundingClientRect();const f=document.createElement('div');f.className='flyer';f.textContent=text;f.style.left=r.left+'px';f.style.top=r.top+'px';document.body.append(f);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transform=`translate(${t.left+t.width*.4-r.left}px,${t.top+t.height*.25-r.top}px) scale(.25) rotate(20deg)`;f.style.opacity='.2'}));setTimeout(()=>{f.remove();mine.push(text);renderMine();wig($('myStock'));chime([1320,1760]);save()},760)}
   else{mine.push(text);renderMine();save()}
   return true}
+$('goFill').addEventListener('click',()=>{$('fillCard').scrollIntoView({behavior:calm?'auto':'smooth',block:'center'});setTimeout(()=>$('wishIn').focus(),400);wig($('myStock'))});
 $('wishForm').addEventListener('submit',e=>{e.preventDefault();if(addWish($('wishIn').value,$('wishIn')))$('wishIn').value=''});
 $('shake').addEventListener('click',async()=>{wig($('theirStock'));chime([1046,1318,1568,2093]);try{const d=await api('get',{code});theirs=d.theirs||[]}catch(e){}renderTheirs(theirs)});
 
@@ -330,7 +353,7 @@ async function open(res,c,animate){
   current=res;code=c;
   $('enter').hidden=true;$('result').hidden=false;
   $('hi').textContent='Hi '+NAMES[res.g]+'!';$('who').textContent=NAMES[res.r];$('who2').textContent=NAMES[res.r];
-  const w=store.get('ss-when');$('whenLine').textContent=w?'Gift exchange: '+w:'';
+  $('whenLine').textContent="Gifts open on Christmas Day at Oma's.";
   mine=store.get('ss-mine-'+res.g)||[];renderMine();theirs=[];renderTheirs();drawMantel();
   if(animate&&!calm){const t=$('tag');t.classList.remove('drop');void t.offsetWidth;t.classList.add('drop');confetti()}
   $('elfBtn').hidden=false;if(animate&&!calm)$('elfBtn').classList.add('hop');
@@ -383,10 +406,21 @@ $('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-g]'
 let armed=false;
 $('draw').addEventListener('click',()=>{if(store.get('ss-draw')&&!armed){armed=true;$('drawNote').textContent='Tap again to replace the old codes.';return}armed=false;const perm=derange();store.set('ss-draw',{perm,codes:perm.map((r,g)=>encode(g,r)),at:new Date().toLocaleString()});
   if(calm){renderHQ(false);return}$('sack').classList.remove('spin');void $('sack').getBoundingClientRect();$('sack').classList.add('spin');chime([523,659,784,1046]);$('out').hidden=true;setTimeout(()=>{renderHQ(true);confetti()},1700)});
-async function loadStatus(){try{const d=await api('status');filled=d.filled||{};drawMantel();$('hung').innerHTML=NAMES.map(n=>`<span class="${filled[n]?'y':''}">${filled[n]?'✓ ':''}${esc(n)}${filled[n]?' ('+filled[n]+')':''}</span>`).join('');const k=NAMES.filter(n=>filled[n]).length;$('elfState').textContent=k+' of '+N+' stockings have wishes. Jingle the elf is '+(d.elf?'awake and chatting.':'in idea-button mode (no AI chat key set yet).')}catch(e){$('elfState').textContent="Couldn't check the stockings right now."}}
+function ago(t){const s=(Date.now()-new Date(t).getTime())/1000;if(s<90)return 'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' hr ago';return Math.round(s/86400)+' days ago'}
+let seenMap={};
+function remind(n){const link=$('link').value.trim()||location.origin;const opened=!!seenMap[n];return opened?`Hey ${n}! Your Secret Santa is waiting on your list 🎄 Pop back into ${link} with your code and drop a few ideas in your stocking (under $30, no gift cards). Jingle the elf can help if you're stuck!`:`Hey ${n}! Don't forget the family Secret Santa 🎄 Go to ${link}, enter the code I texted you, shake the sack to see who you got, then fill your stocking with a few ideas so your Santa knows what to get you!`}
+async function loadStatus(){try{const d=await api('status');filled=d.filled||{};seenMap=d.seen||{};drawMantel();
+  const done=NAMES.filter(n=>(filled[n]||0)>0).length,op=NAMES.filter(n=>seenMap[n]||(filled[n]||0)>0).length;
+  $('hungSum').textContent=`${op} of ${N} have opened their code. ${done} of ${N} have wishes in their stocking.`;
+  $('hung').innerHTML=NAMES.map((n,i)=>{const s=seenMap[n],f=filled[n]||0;const op=s?('Yes, '+ago(s.last)):(f?'Yes':'Not yet');return `<tr><td><b>${esc(n)}</b></td><td>${esc(op)}</td><td>${f?'<span class="ok">'+f+' wish'+(f>1?'es':'')+'</span>':'Empty'}</td><td>${f>=3?'':`<button class="small" data-r="${i}" type="button">Copy reminder</button><span class="ok" id="rk${i}"></span>`}</td></tr>`}).join('');
+  $('elfState').textContent='Jingle the elf is '+(d.elf?'awake and chatting.':'in idea-button mode.')}catch(e){$('hungSum').textContent="Couldn't check the stockings right now."}}
+$('hung').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;const n=NAMES[+b.dataset.r];copy(remind(n),$('rk'+b.dataset.r))});
+
+// ---------- countdown ----------
+{const target=new Date(2026,11,25,0,0,0);function tick(){const ms=target-Date.now();if(ms<=0){$('cdrow').innerHTML='<div style="min-width:220px"><b>Merry Christmas!</b><span>Time to open gifts at Oma\'s</span></div>';return}const d=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.floor(ms%36e5/6e4),ss=Math.floor(ms%6e4/1e3);$('cdrow').innerHTML=[[d,'days'],[hh,'hours'],[mm,'min'],[ss,'sec']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}tick();setInterval(tick,1000)}
 
 // ---------- routing ----------
-function route(){const hq=location.hash==='#santa-hq';$('v-hq').hidden=!hq;$('v-reveal').hidden=hq;$('navLink').textContent=hq?'Back to find your stocking':"Organizer: Santa's Workshop";$('navLink').href=hq?'#':'#santa-hq';if(hq){renderHQ(false);$('elfBtn').hidden=true;$('elf').hidden=true}else if(current)$('elfBtn').hidden=false}
+function route(){const hq=location.hash==='#santa-hq';$('v-hq').hidden=!hq;$('v-reveal').hidden=hq;$('navLink').textContent=hq?'Back to find your stocking':"Organizer: Santa's Workshop";$('navLink').href=hq?'#':'#santa-hq';if(hq){renderHQ(false);loadStatus();$('elfBtn').hidden=true;$('elf').hidden=true}else if(current)$('elfBtn').hidden=false}
 addEventListener('hashchange',route);
 drawMantel();route();loadStatus();
 const sc=store.get('ss-code');if(sc){const r=decode(sc);if(r==='revoked'){store.set('ss-code',null);$('codeErr').textContent="Your old code was replaced. Check your texts for your new code!"}else if(r){$('codeIn').value=sc;open(r,sc,false)}}
