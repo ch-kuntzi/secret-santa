@@ -52,8 +52,8 @@ header h1{font-size:clamp(42px,9vw,64px);color:var(--gold);text-shadow:0 3px 0 #
 #mantel{position:relative;margin:22px auto 26px;max-width:940px}
 .shelf{height:22px;border-radius:6px;background:linear-gradient(#7a4a2a,#5a341c);box-shadow:0 8px 0 #3d2212,0 18px 30px #0008;position:relative;z-index:2}
 .garland{position:absolute;left:-6px;right:-6px;top:-12px;height:26px;z-index:3;pointer-events:none}
-#stockings{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;padding:0 6px;position:relative;z-index:1;margin-top:-4px}
-@media(max-width:700px){#stockings{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:14px}}
+#stockings{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;padding:0 6px;position:relative;z-index:1;margin-top:-4px}
+@media(max-width:700px){#stockings{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:14px}}
 .st{display:flex;flex-direction:column;align-items:center;cursor:default;transform-origin:50% 0}
 .st svg{width:100%;max-width:92px;height:auto;filter:drop-shadow(0 6px 6px #0006)}
 .st.sway{animation:sway 3.4s ease-in-out infinite}
@@ -262,10 +262,11 @@ footer a{color:var(--gold)}
 
 <script>
 {
-const NAMES=["Matt","Pat","Danielle","Lindsay","Molly","Haley","Adrien","Sherri","Aiden","Caden"];
+const NAMES=["Matt","Pat","Danielle","Lindsay","Molly","Haley","Adrien","Sherri","Aiden","Caden","Chris"];
+const REVOKED=["PCUBF7"];
 const N=NAMES.length, AL="ABCDEFGHJKMNPQRSTUVWXYZ23456789", L=BigInt(AL.length), M=L**6n, A=7368787n, B=123456789n, CHK=13, CHV=5;
 const API="https://mnzryohsjsugefxpbdfo.supabase.co/functions/v1/santa";
-const COLORS=["#d7263d","#1f7a4d","#2a6fdb","#d7263d","#1f7a4d","#8e3fbf","#d7263d","#1f7a4d","#e07b16","#2a6fdb"];
+const COLORS=["#d7263d","#1f7a4d","#2a6fdb","#d7263d","#1f7a4d","#8e3fbf","#d7263d","#1f7a4d","#e07b16","#2a6fdb","#8e3fbf"];
 const $=id=>document.getElementById(id);
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -301,8 +302,8 @@ function confetti(){if(calm)return;const cs=['#d7263d','#f2c14e','#1f7a4d','#fff
 // ---------- codes ----------
 function inv(a,m){let[o,r]=[a,m],[s,t]=[1n,0n];while(r){const q=o/r;[o,r]=[r,o-q*r];[s,t]=[t,s-q*t]}return((s%m)+m)%m}
 const AI=inv(A,M);
-function encode(g,r){const max=Number(M)/(N*N)/CHK-1;const k=BigInt(Math.floor(Math.random()*max));const salt=k*BigInt(CHK)+BigInt(CHV);let v=(salt*BigInt(N*N)+BigInt(g*N+r))*A%M;v=(v+B)%M;let s='';for(let i=0;i<6;i++){s=AL[Number(v%L)]+s;v/=L}return s.slice(0,3)+'-'+s.slice(3)}
-function decode(code){const c=code.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');if(c.length!==6)return null;let v=0n;for(const ch of c){const i=AL.indexOf(ch);if(i<0)return null;v=v*L+BigInt(i)}v=((v-B)%M+M)%M*AI%M;const NN=BigInt(N*N),pair=Number(v%NN),salt=v/NN;if(Number(salt%BigInt(CHK))!==CHV)return null;const g=Math.floor(pair/N),r=pair%N;return g===r?null:{g,r}}
+function encode(g,r){for(;;){const max=Math.floor(Number(M)/121/13-1);const salt=BigInt(Math.floor(Math.random()*max))*13n+6n;let v=(salt*121n+BigInt(g*11+r))*A%M;v=(v+B)%M;let s='';for(let i=0;i<6;i++){s=AL[Number(v%L)]+s;v/=L}const code=s.slice(0,3)+'-'+s.slice(3);const d=decode(code);if(d&&d!=='revoked'&&d.g===g&&d.r===r)return code}}
+function decode(code){const c=code.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');if(c.length!==6)return null;if(REVOKED.includes(c))return 'revoked';let v=0n;for(const ch of c){const i=AL.indexOf(ch);if(i<0)return null;v=v*L+BigInt(i)}v=((v-B)%M+M)%M*AI%M;let g,r;if((v/100n)%13n===5n){const p=Number(v%100n);g=Math.floor(p/10);r=p%10}else if((v/121n)%13n===6n){const p=Number(v%121n);g=Math.floor(p/11);r=p%11}else return null;return g===r?null:{g,r}}
 
 // ---------- reveal ----------
 let current=null,code='',mine=[],theirs=[],elfLive=false;
@@ -335,7 +336,7 @@ async function open(res,c,animate){
   $('elfBtn').hidden=false;if(animate&&!calm)$('elfBtn').classList.add('hop');
   try{const d=await api('get',{code:c});elfLive=!!d.elf;if(d.mine&&d.mine.length>=mine.length){mine=d.mine;renderMine()}else if(mine.length)save();theirs=d.theirs||[];renderTheirs();resetElf()}catch(e){resetElf()}
 }
-$('codeForm').addEventListener('submit',e=>{e.preventDefault();const c=$('codeIn').value,res=decode(c);if(!res){$('codeErr').textContent="That code doesn't look right. Check the text and try again.";wig($('giftBox'));return}$('codeErr').textContent='';store.set('ss-code',c);chime();
+$('codeForm').addEventListener('submit',e=>{e.preventDefault();const c=$('codeIn').value,res=decode(c);if(res==='revoked'){$('codeErr').textContent="That code was replaced with a new one. Check your texts for your new code!";return}if(!res){$('codeErr').textContent="That code doesn't look right. Check the text and try again.";wig($('giftBox'));return}$('codeErr').textContent='';store.set('ss-code',c);chime();
   pending={res,c};$('enter').hidden=true;$('pull').hidden=false;$('pullHi').textContent='Hi '+NAMES[res.g]+'!';$('slip').className='';$('slip').textContent='';$('shakeSack').disabled=false;$('shakeSack').textContent='Shake the sack';
   $('pull').scrollIntoView({block:'center'})});
 let pending=null;
@@ -386,7 +387,7 @@ async function loadStatus(){try{const d=await api('status');filled=d.filled||{};
 function route(){const hq=location.hash==='#santa-hq';$('v-hq').hidden=!hq;$('v-reveal').hidden=hq;$('navLink').textContent=hq?'Back to find your stocking':"Organizer: Santa's Workshop";$('navLink').href=hq?'#':'#santa-hq';if(hq){renderHQ(false);$('elfBtn').hidden=true;$('elf').hidden=true}else if(current)$('elfBtn').hidden=false}
 addEventListener('hashchange',route);
 drawMantel();route();loadStatus();
-const sc=store.get('ss-code');if(sc){const r=decode(sc);if(r){$('codeIn').value=sc;open(r,sc,false)}}
+const sc=store.get('ss-code');if(sc){const r=decode(sc);if(r==='revoked'){store.set('ss-code',null);$('codeErr').textContent="Your old code was replaced. Check your texts for your new code!"}else if(r){$('codeIn').value=sc;open(r,sc,false)}}
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
