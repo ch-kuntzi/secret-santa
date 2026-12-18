@@ -11,7 +11,7 @@
 :root{color-scheme:dark;--bg:#0c3326;--bg2:#08241b;--ink:#fdf8ef;--card:#fffaf1;--cink:#22302a;--red:#d7263d;--red2:#a3162a;--gold:#f2c14e;--green:#1f7a4d;--mute:#6b776f;--line:#eadfcb}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;overflow-x:clip}
 body{margin:0;background:radial-gradient(ellipse at 50% 0,#14513b 0,var(--bg) 45%,var(--bg2) 100%) fixed;color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,h3{font-family:"Berkshire Swash",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 button,input,textarea{font:inherit;font-size:16px}
@@ -58,7 +58,7 @@ header h1{font-size:clamp(42px,9vw,64px);color:var(--gold);text-shadow:0 3px 0 #
 <style>
 #mantel{position:relative;margin:22px auto 26px;max-width:940px}
 .shelf{height:22px;border-radius:6px;background:linear-gradient(#7a4a2a,#5a341c);box-shadow:0 8px 0 #3d2212,0 18px 30px #0008;position:relative;z-index:2}
-.garland{position:absolute;left:-6px;right:-6px;top:-12px;height:26px;z-index:3;pointer-events:none}
+.garland{position:absolute;left:-6px;width:calc(100% + 12px);top:-12px;height:26px;z-index:3;pointer-events:none}
 #stockings{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;padding:0 6px;position:relative;z-index:1;margin-top:-4px}
 @media(max-width:700px){#stockings{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:14px}}
 .st{display:flex;flex-direction:column;align-items:center;cursor:default;transform-origin:50% 0}
@@ -142,7 +142,7 @@ header h1{font-size:clamp(42px,9vw,64px);color:var(--gold);text-shadow:0 3px 0 #
   .list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
   .list li{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 10px 8px 12px;animation:pop .35s ease}
   .list li span{flex:1}
-  .list li button{min-height:34px;width:34px;padding:0;border-radius:10px;background:#f3e9da;color:var(--cink);font-size:18px}
+  .list li button{min-height:40px;width:40px;padding:0;border-radius:10px;background:#f3e9da;color:var(--cink);font-size:18px}
   @keyframes pop{from{transform:scale(.7);opacity:0}}
   .saved{font-size:14px;font-weight:800;color:var(--green);min-height:1.3em;margin-top:6px}
   .flyer{position:fixed;z-index:50;background:var(--gold);color:#3a2a00;font-weight:900;border-radius:10px;padding:6px 12px;pointer-events:none;white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis;transition:transform .75s cubic-bezier(.5,-.3,.6,1),opacity .75s;box-shadow:0 6px 16px #0005}
@@ -202,6 +202,7 @@ header h1{font-size:clamp(42px,9vw,64px);color:var(--gold);text-shadow:0 3px 0 #
 #elfBtn{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;align-items:center;gap:8px;background:var(--green);border-radius:99px;padding:6px 18px 6px 6px;box-shadow:0 8px 24px #0008}
 #elfBtn svg{width:46px;height:46px}
 #elfBtn.hop{animation:hop 1.2s ease 3}
+@media(max-width:600px){#elfBtn{padding:4px;right:12px;bottom:12px}#elfBtn span{display:none}#elfBtn svg{width:52px;height:52px}#elf{right:8px;width:calc(100vw - 16px);bottom:76px}}
 @keyframes hop{20%{transform:translateY(-12px)}40%{transform:none}}
 #elf{position:fixed;right:16px;bottom:84px;z-index:41;width:min(400px,calc(100vw - 32px));max-height:min(620px,calc(100vh - 110px));display:flex;flex-direction:column;background:var(--card);color:var(--cink);border-radius:22px;box-shadow:0 20px 50px #000a;overflow:hidden;transform-origin:100% 100%;animation:pop .3s ease}
 #elf[hidden]{display:none}
@@ -338,7 +339,7 @@ function addWish(text,fromEl){
   $('nudge').innerHTML='';
   if(GC.test(text)){
     if(!calm&&fromEl){const r=fromEl.getBoundingClientRect();const f=document.createElement('div');f.className='flyer bounce';f.textContent=text;f.style.left=r.left+'px';f.style.top=r.top+'px';document.body.append(f);setTimeout(()=>f.remove(),950)}
-    const n=document.createElement('div');n.className='nudge';n.textContent="Ho ho no! Gift cards and cash bounce right out of this stocking. Your Santa wants to pick something real. What would you spend that card on? Put that in instead, or ask Jingle for ideas.";$('nudge').append(n);chime([660,520]);return false}
+    const n=document.createElement('div');n.className='nudge';$('wishIn').value='';n.textContent="Ho ho no! Gift cards and cash bounce right out of this stocking. Your Santa wants to pick something real. What would you spend that card on? Put that in instead, or ask Jingle for ideas.";$('nudge').append(n);chime([660,520]);return false}
   if(mine.length>=15){$('saved').textContent='Your stocking is stuffed full (15 wishes max).';return false}
   const target=$('myStock');
   if(!calm&&fromEl&&target){const r=fromEl.getBoundingClientRect(),t=target.getBoundingClientRect();const f=document.createElement('div');f.className='flyer';f.textContent=text;f.style.left=r.left+'px';f.style.top=r.top+'px';document.body.append(f);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transform=`translate(${t.left+t.width*.4-r.left}px,${t.top+t.height*.25-r.top}px) scale(.25) rotate(20deg)`;f.style.opacity='.2'}));setTimeout(()=>{f.remove();mine.push(text);renderMine();wig($('myStock'));chime([1320,1760]);save()},760)}
