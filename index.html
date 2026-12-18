@@ -273,8 +273,7 @@ footer a{color:var(--gold)}
     <p class="muted" id="elfState"></p>
     <label for="link" style="display:block;margin-top:16px"><b>Link in the texts</b></label>
     <input id="link" style="margin:6px 0 12px">
-    <label for="when"><b>Gift exchange</b> (optional)</label>
-    <input id="when" placeholder="Christmas Eve at Grandma's" style="margin-top:6px">
+    <input id="when" hidden>
   </div>
 </section>
 
@@ -356,7 +355,7 @@ async function open(res,c,animate){
   $('whenLine').textContent="Gifts open on Christmas Day at Oma's.";
   mine=store.get('ss-mine-'+res.g)||[];renderMine();theirs=[];renderTheirs();drawMantel();
   if(animate&&!calm){const t=$('tag');t.classList.remove('drop');void t.offsetWidth;t.classList.add('drop');confetti()}
-  $('elfBtn').hidden=false;if(animate&&!calm)$('elfBtn').classList.add('hop');
+  $('elfBtn').hidden=location.hash==='#santa-hq';if(animate&&!calm)$('elfBtn').classList.add('hop');
   try{const d=await api('get',{code:c});elfLive=!!d.elf;if(d.mine&&d.mine.length>=mine.length){mine=d.mine;renderMine()}else if(mine.length)save();theirs=d.theirs||[];renderTheirs();resetElf()}catch(e){resetElf()}
 }
 $('codeForm').addEventListener('submit',e=>{e.preventDefault();const c=$('codeIn').value,res=decode(c);if(res==='revoked'){$('codeErr').textContent="That code was replaced with a new one. Check your texts for your new code!";return}if(!res){$('codeErr').textContent="That code doesn't look right. Check the text and try again.";wig($('giftBox'));return}$('codeErr').textContent='';store.set('ss-code',c);chime();
