@@ -102,6 +102,27 @@ header h1{font-size:clamp(42px,9vw,64px);color:var(--gold);text-shadow:0 3px 0 #
   </div>
 
   <style>
+  #pull{max-width:520px;margin:0 auto 18px;text-align:center}
+  #pull svg{display:block;margin:0 auto;width:220px;height:200px;overflow:visible;cursor:pointer}
+  #pull.go #pbag{animation:shake .35s ease 5}
+  #pull.go #pslips use{animation:swirl 1.6s ease-in-out}
+  #slip{display:inline-block;min-width:240px;margin:10px auto 4px;padding:14px 22px;background:#fff;border:3px dashed var(--gold);border-radius:12px;font-family:"Berkshire Swash",Georgia,serif;font-size:44px;line-height:1.1;color:var(--red);transform:rotate(-3deg);opacity:0}
+  #slip.show{opacity:1;animation:pop .3s ease}
+  #slip.land{animation:landed .6s cubic-bezier(.3,1.8,.5,1)}
+  @keyframes landed{40%{transform:rotate(4deg) scale(1.25)}100%{transform:rotate(-3deg) scale(1)}}
+  </style>
+  <div class="card" id="pull" hidden>
+    <h2 id="pullHi"></h2>
+    <p style="margin-top:0">Reach into Santa's sack and pull out your person.</p>
+    <svg viewBox="0 0 170 150" id="pullSvg" aria-hidden="true">
+      <g id="pslips"></g>
+      <g id="pbag" style="transform-origin:85px 140px"><path d="M40 60 Q30 140 85 142 Q140 140 130 60 Q110 72 85 70 Q60 72 40 60Z" fill="#b3261e"/><path d="M48 58 Q85 74 122 58 L118 50 Q85 62 52 50Z" fill="#f2c14e"/><path d="M60 100 l6 -8 6 8 -6 8z M100 112 l5 -7 5 7 -5 7z" fill="#f2c14e" opacity=".8"/></g>
+    </svg>
+    <div id="slip" aria-live="polite"></div>
+    <div class="row" style="justify-content:center;margin-top:10px"><button id="shakeSack" type="button">Shake the sack</button></div>
+  </div>
+
+  <style>
   #tag{max-width:560px;margin:0 auto 22px;text-align:center;background:#fffaf1;border-radius:20px;padding:26px 22px 22px;position:relative;color:var(--cink);box-shadow:0 14px 40px #0007;transform-origin:50% -60px}
   #tag::before{content:"";position:absolute;top:12px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 3px var(--gold)}
   #tag.drop{animation:drop 1s cubic-bezier(.3,1.5,.5,1)}
@@ -215,7 +236,7 @@ footer a{color:var(--gold)}
     <h2>Santa's Workshop</h2>
     <p style="margin-top:0">For the organizer. Shake the sack to draw names, then text each person their code. Codes don't give away who drew who.</p>
     <svg id="sack" viewBox="0 0 170 150" aria-hidden="true">
-      <defs><g id="slip"><rect x="-14" y="-6" width="28" height="12" rx="2" fill="#fff" stroke="#e6d9c3"/></g></defs>
+      <defs><g id="slip0"><rect x="-14" y="-6" width="28" height="12" rx="2" fill="#fff" stroke="#e6d9c3"/></g></defs>
       <g id="slips"></g>
       <g id="bag" style="transform-origin:85px 140px"><path d="M40 60 Q30 140 85 142 Q140 140 130 60 Q110 72 85 70 Q60 72 40 60Z" fill="#b3261e"/><path d="M48 58 Q85 74 122 58 L118 50 Q85 62 52 50Z" fill="#f2c14e"/><path d="M60 100 l6 -8 6 8 -6 8z M100 112 l5 -7 5 7 -5 7z" fill="#f2c14e" opacity=".8"/></g>
     </svg>
@@ -315,9 +336,20 @@ async function open(res,c,animate){
   try{const d=await api('get',{code:c});elfLive=!!d.elf;if(d.mine&&d.mine.length>=mine.length){mine=d.mine;renderMine()}else if(mine.length)save();theirs=d.theirs||[];renderTheirs();resetElf()}catch(e){resetElf()}
 }
 $('codeForm').addEventListener('submit',e=>{e.preventDefault();const c=$('codeIn').value,res=decode(c);if(!res){$('codeErr').textContent="That code doesn't look right. Check the text and try again.";wig($('giftBox'));return}$('codeErr').textContent='';store.set('ss-code',c);chime();
-  if(calm){open(res,c,false);return}
-  $('giftBox').classList.add('shake');setTimeout(()=>{$('lid').style.transform='translate(30px,-40px) rotate(28deg)'},1000);setTimeout(()=>{open(res,c,true);scrollTo({top:$('result').offsetTop-20})},1500)});
-$('another').addEventListener('click',()=>{$('result').hidden=true;$('enter').hidden=false;$('codeIn').value='';$('lid').style.transform='';$('giftBox').classList.remove('shake');current=null;store.set('ss-code',null);$('elfBtn').hidden=true;$('elf').hidden=true;drawMantel()});
+  pending={res,c};$('enter').hidden=true;$('pull').hidden=false;$('pullHi').textContent='Hi '+NAMES[res.g]+'!';$('slip').className='';$('slip').textContent='';$('shakeSack').disabled=false;$('shakeSack').textContent='Shake the sack';
+  $('pull').scrollIntoView({block:'center'})});
+let pending=null;
+$('pslips').innerHTML=NAMES.map((n,i)=>`<use href="#slip0" style="--x:${(i%2?1:-1)*(20+i*6)}px;transform-origin:center;transform-box:fill-box" x="${55+(i%5)*15}" y="${58+Math.floor(i/5)*6}"/>`).join('');
+function pullName(){
+  if(!pending||$('shakeSack').disabled)return;const {res,c}=pending;$('shakeSack').disabled=true;$('shakeSack').textContent='Shaking…';
+  if(calm){$('slip').textContent=NAMES[res.r];$('slip').className='show';setTimeout(()=>open(res,c,false),900);return}
+  const p=$('pull');p.classList.remove('go');void p.offsetWidth;p.classList.add('go');chime([523,659,784]);
+  const others=NAMES.filter((n,i)=>i!==res.g&&i!==res.r);const seq=[];for(let k=0;k<16;k++)seq.push(others[(Math.random()*others.length)|0]);seq.push(NAMES[res.r]);
+  let k=0;const slip=$('slip');
+  setTimeout(function tick(){slip.className='show';slip.textContent=seq[k];chime([1200+((k%3)*150)]);k++;
+    if(k<seq.length){setTimeout(tick,60+k*k*2.2)}else{slip.className='land';chime([784,988,1318,1568]);confetti();$('shakeSack').textContent='Got one!';setTimeout(()=>{$('pull').hidden=true;open(res,c,true);scrollTo({top:$('result').offsetTop-20})},1500)}},700)}
+$('shakeSack').addEventListener('click',pullName);$('pullSvg').addEventListener('click',pullName);
+$('another').addEventListener('click',()=>{$('result').hidden=true;$('pull').hidden=true;pending=null;$('enter').hidden=false;$('codeIn').value='';$('lid').style.transform='';$('giftBox').classList.remove('shake');current=null;store.set('ss-code',null);$('elfBtn').hidden=true;$('elf').hidden=true;drawMantel()});
 
 // ---------- elf ----------
 const BANK={"Cozy at home":["Fuzzy slipper socks","Plush throw blanket","Fancy hot cocoa set","Scented candle","Big cozy mug"],"In the kitchen":["Good chef's knife sharpener","Silicone baking mats","Hot sauce sampler","Spice blend set","Cast iron mini skillet"],"Outdoors":["Insulated tumbler","Headlamp","Hand warmers multipack","Packable rain poncho","Bird feeder"],"Games and fun":["Card game like Exploding Kittens","1000-piece jigsaw puzzle","Mini LEGO set","Retro handheld puzzle game","Party trivia game"],"Self care":["Bath bomb set","Silk pillowcase","Face mask sampler","Neck and shoulder massager","Lip balm set"],"Tech":["Phone stand","Fast USB-C charger","Bluetooth tracker tag","Cable organizer kit","Portable phone battery"],"Reading and music":["Paperback from a favorite author","Book light","Vinyl record of a favorite album","Journal with a nice pen","Bookmark set"],"Sports and fitness":["Resistance bands","Team beanie","Shaker bottle","Golf balls","Yoga mat strap"],"Car and garage":["Car vacuum","Magnetic phone mount","Ice scraper with mitt","LED work light","Multi-tool"],"Crafty":["Watercolor set","Embroidery kit","Fun washi tape","Air-dry clay","Sketchbook and pencils"]};
@@ -337,7 +369,7 @@ const here=/^https?:$/.test(location.protocol)&&!/claude|usercontent/.test(locat
 $('link').value=store.get('ss-link')||here;$('when').value=store.get('ss-when')||'';
 $('link').addEventListener('input',()=>{store.set('ss-link',$('link').value.trim());renderHQ(false)});
 $('when').addEventListener('input',()=>{store.set('ss-when',$('when').value.trim());renderHQ(false)});
-$('slips').innerHTML=NAMES.map((n,i)=>`<use href="#slip" style="--x:${(i%2?1:-1)*(20+i*6)}px;transform-origin:center;transform-box:fill-box" x="${55+(i%5)*15}" y="${58+Math.floor(i/5)*6}"/>`).join('');
+$('slips').innerHTML=NAMES.map((n,i)=>`<use href="#slip0" style="--x:${(i%2?1:-1)*(20+i*6)}px;transform-origin:center;transform-box:fill-box" x="${55+(i%5)*15}" y="${58+Math.floor(i/5)*6}"/>`).join('');
 function derange(){let p;do{p=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}}while(p.some((r,g)=>r===g));return p}
 function msg(g,c){const link=$('link').value.trim(),when=$('when').value.trim();return `Ho ho ho, ${NAMES[g]}! You're in the family Secret Santa. Your secret code is ${c}. Go to ${link||'[link]'} and enter it to see who you're shopping for, then fill your stocking with things you'd like. $30 limit and no gift cards please${when?'. Gifts at '+when:''}!`}
 function renderHQ(deal){const d=store.get('ss-draw');if(!d){$('out').hidden=true;return}$('out').hidden=false;$('drawNote').textContent='Drawn '+d.at;$('draw').textContent='Shake again (new codes)';
